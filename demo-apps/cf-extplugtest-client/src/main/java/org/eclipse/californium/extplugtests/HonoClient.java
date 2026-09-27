@@ -228,8 +228,8 @@ public class HonoClient {
 		CoapClient client = new CoapClient(clientConfig.uri);
 		CoAP.Code code = clientConfig.method == null ? Code.POST : clientConfig.method;
 		final Request request = new Request(code);
-		if (clientConfig.messageType != null) {
-			request.setConfirmable(clientConfig.messageType.con);
+		if (clientConfig.requestMode != null) {
+			clientConfig.requestMode.apply(request);
 		}
 		if (clientConfig.contentType == null) {
 			clientConfig.contentType = new ContentType();
