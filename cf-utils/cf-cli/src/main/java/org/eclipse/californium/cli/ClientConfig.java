@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.util.List;
 import java.util.Random;
 
 import javax.crypto.SecretKey;
@@ -30,6 +31,8 @@ import org.eclipse.californium.core.coap.CoAP;
 import org.eclipse.californium.core.coap.CoAP.Type;
 import org.eclipse.californium.core.config.CoapConfig;
 import org.eclipse.californium.core.coap.MediaTypeRegistry;
+import org.eclipse.californium.core.coap.Request;
+import org.eclipse.californium.core.coap.option.NoResponseOption;
 import org.eclipse.californium.elements.util.StringUtil;
 
 import picocli.CommandLine;
@@ -184,8 +187,8 @@ public class ClientConfig extends ClientBaseConfig {
 					if (size <= max) {
 						Random rand = new Random();
 						payloadBytes = new byte[(int) size];
-						for (int index=0; index < size; ++index) {
-							payloadBytes[index] = (byte)(' ' + rand.nextInt(127 - ' '));
+						for (int index = 0; index < size; ++index) {
+							payloadBytes[index] = (byte) (' ' + rand.nextInt(127 - ' '));
 						}
 					} else {
 						LOGGER.error("Random payload with {} bytes is too large! (Maximum {} bytes.)", size, max);
@@ -195,7 +198,7 @@ public class ClientConfig extends ClientBaseConfig {
 					if (file.canRead()) {
 						long length = file.length();
 						if (length <= max) {
-							payloadBytes = new byte[(int)length];
+							payloadBytes = new byte[(int) length];
 							InputStream in = null;
 							try {
 								in = new FileInputStream(file);
@@ -237,12 +240,10 @@ public class ClientConfig extends ClientBaseConfig {
 	public boolean payloadFormat;
 
 	/**
-	 * Message type.
-	 * 
-	 * @since 2.5
+	 * Request method.
 	 */
-	@ArgGroup(exclusive = true)
-	public MessageType messageType;
+	@Option(names = { "-m", "--method" }, description = "use method. GET|PUT|POST|DELETE|FETCH|PATCH|IPATCH.")
+	public CoAP.Code method;
 
 	public static class MessageType {
 
@@ -259,10 +260,78 @@ public class ClientConfig extends ClientBaseConfig {
 	}
 
 	/**
-	 * Request method.
+	 * Parameter for no-server-response-option.
+	 * 
+	 * @since 4.0
 	 */
-	@Option(names = { "-m", "--method" }, description = "use method. GET|PUT|POST|DELETE|FETCH|PATCH|IPATCH.")
-	public CoAP.Code method;
+	public static enum NoResponseInterest {
+		SUCCESS, CLIENT_ERROR, SERVER_ERROR, ALL
+	}
+
+	/**
+	 * Request mode.
+	 * 
+	 * @since 4.0
+	 */
+	@ArgGroup(exclusive = true)
+	public Mode requestMode;
+
+	/**
+	 * Request mode.
+	 * 
+	 * @since 4.0
+	 */
+	public static class Mode {
+
+		/**
+		 * Message type.
+		 * 
+		 * @since 4.0 (moved outer scope)
+		 */
+		@ArgGroup(exclusive = true)
+		public MessageType messageType;
+
+		/**
+		 * Request with no-server-response-option.
+		 */
+		@Option(names = "--no-server-response", description = "Use no-server-response option for request.")
+		public List<NoResponseInterest> noServerResponse;
+
+		/**
+		 * Apply request mode.
+		 * <p>
+		 * Sets {@code no-server-response} and non, if provided. Otherwise sets
+		 * {@code confirmable} according the {@link #messageType}.
+		 * 
+		 * @param request Request to apply mode.
+		 * @return no-server-response option or {@code null}, if not used.
+		 */
+		public void apply(Request request) {
+			if (noServerResponse != null) {
+				int noInterest = 0;
+				for (NoResponseInterest no : noServerResponse) {
+					switch (no) {
+					case SUCCESS:
+						noInterest |= NoResponseOption.SUPPRESS_SUCCESS;
+						break;
+					case CLIENT_ERROR:
+						noInterest |= NoResponseOption.SUPPRESS_CLIENT_ERROR;
+						break;
+					case SERVER_ERROR:
+						noInterest |= NoResponseOption.SUPPRESS_SERVER_ERROR;
+						break;
+					case ALL:
+						noInterest |= NoResponseOption.SUPPRESS_ALL;
+						break;
+					}
+				}
+				request.getOptions().setNoResponse(noInterest);
+				request.setConfirmable(false);
+			} else if (messageType != null) {
+				request.setConfirmable(messageType.con);
+			}
+		}
+	}
 
 	@Override
 	public void register(CommandLine cmd) {

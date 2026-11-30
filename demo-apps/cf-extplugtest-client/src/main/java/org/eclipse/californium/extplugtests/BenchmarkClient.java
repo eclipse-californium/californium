@@ -675,8 +675,8 @@ public class BenchmarkClient {
 			accept = config.contentType.contentType;
 		}
 		request.getOptions().setAccept(accept);
-		if (config.messageType != null) {
-			request.setConfirmable(config.messageType.con);
+		if (config.requestMode != null) {
+			config.requestMode.apply(request);
 		}
 		request.getOptions().setBlock2(block2);
 		if (request.isIntendedPayload()) {
