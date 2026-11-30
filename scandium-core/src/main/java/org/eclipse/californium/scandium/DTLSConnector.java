@@ -2048,6 +2048,7 @@ public class DTLSConnector implements Connector, ApplicationAuthorizer, Persiste
 				}
 				// application data may be deferred again until the session is
 				// really established
+				record.setDeprecatedMac(context.useDeprecatedCid());
 				record.decodeFragment(context.getReadState());
 			}
 
