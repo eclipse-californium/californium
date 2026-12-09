@@ -299,18 +299,21 @@ public class DtlsConnectorConfigTest {
 		new SingleCertificateProvider(DtlsTestTools.getPrivateKey(), null, CertificateType.X_509);
 	}
 
+	@Test
 	public void testSetIdentityWithoutCertificateTypeArray() throws Exception {
 		builder.set(DtlsConfig.DTLS_CLIENT_AUTHENTICATION_MODE, CertificateAuthenticationMode.NONE);
 		builder.setCertificateIdentityProvider(new SingleCertificateProvider(DtlsTestTools.getPrivateKey(), DtlsTestTools.getServerCertificateChain()))
 				.build();
 	}
 
+	@Test
 	public void testSetIdentityWithNullCertificateTypeArray() throws Exception {
 		builder.set(DtlsConfig.DTLS_CLIENT_AUTHENTICATION_MODE, CertificateAuthenticationMode.NONE);
 		builder.setCertificateIdentityProvider(new SingleCertificateProvider(DtlsTestTools.getPrivateKey(), DtlsTestTools.getServerCertificateChain(),
 				(CertificateType[]) null)).build();
 	}
 
+	@Test
 	public void testSetIdentityWithoutCertificateTypeList() throws Exception {
 		builder.set(DtlsConfig.DTLS_CLIENT_AUTHENTICATION_MODE, CertificateAuthenticationMode.NONE);
 		builder.setCertificateIdentityProvider(new SingleCertificateProvider(DtlsTestTools.getPrivateKey(), DtlsTestTools.getServerCertificateChain(),
