@@ -51,6 +51,12 @@ public final class DTLSContext implements Destroyable {
 	private static final long RECEIVE_WINDOW_SIZE = 64;
 
 	/**
+	 * Use deprecated MAC for CID.
+	 * 
+	 * @since 3.0
+	 */
+	private boolean useDeprecatedCid;
+	/**
 	 * Connection id used for all outbound records.
 	 */
 	private ConnectionId writeConnectionId = null;
@@ -203,6 +209,30 @@ public final class DTLSContext implements Destroyable {
 	 */
 	public DTLSSession getSession() {
 		return session;
+	}
+
+	/**
+	 * Use deprecated definitions for extension ID and MAC calculation.
+	 * 
+	 * @return {@code true}, if the deprecated extension ID {@code 53} along
+	 *         with the deprecated MAC calculation is used, {@code false},
+	 *         otherwise.
+	 * @since 3.0
+	 */
+	public boolean useDeprecatedCid() {
+		return useDeprecatedCid;
+	}
+
+	/**
+	 * Set usage of deprecated definitions for extension ID and MAC calculation.
+	 * 
+	 * @param useDeprecatedCid {@code true}, if the deprecated extension ID
+	 *            {@code 53} along with the deprecated MAC calculation is used,
+	 *            {@code false}, otherwise.
+	 * @since 3.0
+	 */
+	void setDeprecatedCid(boolean useDeprecatedCid) {
+		this.useDeprecatedCid = useDeprecatedCid;
 	}
 
 	/**
@@ -782,6 +812,7 @@ public final class DTLSContext implements Destroyable {
 		result = prime * result + (int) (receivedRecordsVector ^ (receivedRecordsVector >>> 32));
 		result = prime * result + ((readConnectionId == null) ? 0 : readConnectionId.hashCode());
 		result = prime * result + ((writeConnectionId == null) ? 0 : writeConnectionId.hashCode());
+		result = prime * result + ((useDeprecatedCid) ? 1 : 0);
 		result = prime * result + effectiveMaxMessageSize;
 		result = prime * result + session.hashCode();
 		return result;
@@ -839,6 +870,9 @@ public final class DTLSContext implements Destroyable {
 		if (sequenceNumbers[writeEpoch] != other.sequenceNumbers[writeEpoch]) {
 			return false;
 		}
+		if (useDeprecatedCid != other.useDeprecatedCid) {
+			return false;
+		}
 		if (effectiveMaxMessageSize != other.effectiveMaxMessageSize) {
 			return false;
 		}
@@ -879,25 +913,20 @@ public final class DTLSContext implements Destroyable {
 	/**
 	 * Version number for serialization.
 	 */
-	private static final int VERSION = 5;
+	private static final int VERSION = 4;
 
 	/**
 	 * Version number for serialization before introducing
-	 * {@code useDeprecatedCid} (removed with version 4).
+	 * {@link #useDeprecatedCid}.
 	 */
 	private static final int VERSION_DEPRECATED = 2;
 	/**
 	 * Version number for serialization before introducing
-	 * {@link #supportExport}.
+	 * {@link #useDeprecatedCid}.
 	 */
 	private static final int VERSION_DEPRECATED_2 = 3;
-	/**
-	 * Version number for serialization before removing
-	 * {@code useDeprecatedCid}.
-	 */
-	private static final int VERSION_DEPRECATED_3 = 4;
 
-	private static final SupportedVersions VERSIONS = new SupportedVersions(VERSION, VERSION_DEPRECATED, VERSION_DEPRECATED_2, VERSION_DEPRECATED_3);
+	private static final SupportedVersions VERSIONS = new SupportedVersions(VERSION, VERSION_DEPRECATED, VERSION_DEPRECATED_2);
 
 	/**
 	 * Write DTLS context state.
@@ -928,9 +957,8 @@ public final class DTLSContext implements Destroyable {
 		}
 		writer.writeVarBytes(writeConnectionId, Byte.SIZE);
 		writeSequenceNumbers(writer);
-		// after deprecation, add useDeprecatedCid 
-		// after deprecation_3, remove useDeprecatedCid for 4.0 
-		// writer.writeByte(useDeprecatedCid ? (byte) 1 : (byte) 0);
+		// after deprecation
+		writer.writeByte(useDeprecatedCid ? (byte) 1 : (byte) 0);
 		writer.write(effectiveMaxMessageSize, Short.SIZE);
 		// after deprecation_2
 		writer.writeByte(supportExport ? (byte) 1 : (byte) 0);
@@ -992,29 +1020,15 @@ public final class DTLSContext implements Destroyable {
 		}
 		readSequenceNumbers(reader);
 		if (version == VERSION_DEPRECATED) {
+			useDeprecatedCid = true;
 			effectiveMaxMessageSize = 0;
 			supportExport = false;
 		} else if (version == VERSION_DEPRECATED_2) {
-			// skip useDeprecatedCid, longer supported with 4.0
-			reader.readNextByte();
+			useDeprecatedCid = reader.readNextByte() == 1;
 			effectiveMaxMessageSize = reader.read(Short.SIZE);
 			supportExport = false;
-		} else if (version == VERSION_DEPRECATED_3) {
-			// skip useDeprecatedCid, not longer supported with 4.0
-			reader.readNextByte();
-			effectiveMaxMessageSize = reader.read(Short.SIZE);
-			supportExport = reader.readNextByte() == 1;
-			if (supportExport) {
-				data = reader.readVarBytes(Byte.SIZE);
-				if (data != null) {
-					clientRandom = new Random( data);
-				}
-				data = reader.readVarBytes(Byte.SIZE);
-				if (data != null) {
-					serverRandom = new Random( data);
-				}
-			}
 		} else if (version == VERSION) {
+			useDeprecatedCid = reader.readNextByte() == 1;
 			effectiveMaxMessageSize = reader.read(Short.SIZE);
 			supportExport = reader.readNextByte() == 1;
 			if (supportExport) {
