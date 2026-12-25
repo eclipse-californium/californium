@@ -16,6 +16,7 @@
 package org.eclipse.californium.core.server.resources;
 
 import org.eclipse.californium.core.coap.CoAP.Type;
+import org.eclipse.californium.core.network.Exchange;
 import org.eclipse.californium.core.observe.ObserveNotificationOrderer;
 import org.eclipse.californium.core.observe.ObserveRelation;
 
@@ -25,6 +26,13 @@ import org.eclipse.californium.core.observe.ObserveRelation;
  * @since 3.6
  */
 public interface ObservableResource {
+	/**
+	 * Executes handling the request from the specified exchange.
+	 *
+	 * @param exchange the exchange with the request
+	 * @since 4.0
+	 */
+	void executeRequest(Exchange exchange);
 
 	/**
 	 * Gets the URI of the resource.

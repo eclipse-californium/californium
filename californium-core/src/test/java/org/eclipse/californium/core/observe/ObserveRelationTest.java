@@ -268,6 +268,10 @@ public class ObserveRelationTest {
 		public int getObserverCount() {
 			return observeRelations.size();
 		}
+
+		@Override
+		public void executeRequest(Exchange exchange) {
+		}
 	};
 
 }
