@@ -85,6 +85,13 @@ import org.eclipse.californium.core.server.ServerMessageDeliverer;
  * </p>
  */
 public interface Resource {
+	/**
+	 * Executes handling the request from the specified exchange.
+	 *
+	 * @param exchange the exchange with the request
+	 * @since 4.0
+	 */
+	void executeRequest(Exchange exchange);
 
 	/**
 	 * Handles the request from the specified exchange.
@@ -290,5 +297,17 @@ public interface Resource {
 	 * @return the executor. {@code null}, if no executor is used.
 	 */
 	public Executor getExecutor();
+
+	/**
+	 * Executes an arbitrary task on the executor of this resource or the first
+	 * parent that defines its own executor.
+	 * <p>
+	 * If no parent defines an executor, the thread that calls this method
+	 * executes the specified task.
+	 * 
+	 * @param task the task
+	 * @since 4.0
+	 */
+	public void execute(Runnable task);
 
 }

@@ -273,6 +273,11 @@ public class CoapResource implements Resource, ObservableResource {
 		this.notificationOrderer = new ObserveNotificationOrderer();
 	}
 
+	@Override
+	public void executeRequest(Exchange exchange) {
+		execute(()-> handleRequest(exchange));
+	}
+
 	/**
 	 * Handles any request in the given exchange.
 	 * <p>
@@ -579,12 +584,8 @@ public class CoapResource implements Resource, ObservableResource {
 		 */
 		for (ObserveRelation relation : observeRelations) {
 			final Exchange exchange = relation.getExchange();
-			exchange.execute(new Runnable() {
-
-				@Override
-				public void run() {
-					ObserveRelation relation = exchange.getRelation();
-					if (relation != null && relation.isEstablished()) {
+			exchange.execute(() -> {
+					if (relation.isEstablished()) {
 						if (code != null && (null == filter || filter.test(relation))) {
 							Response response = new Response(code, true);
 							response.setType(Type.CON);
@@ -593,8 +594,7 @@ public class CoapResource implements Resource, ObservableResource {
 							relation.cancel();
 						}
 					}
-				}
-			});
+				});
 		}
 	}
 
@@ -964,12 +964,7 @@ public class CoapResource implements Resource, ObservableResource {
 			}
 		} else {
 			// use thread from the resource pool
-			executor.execute(new Runnable() {
-
-				public void run() {
-					notifyObserverRelations(filter);
-				}
-			});
+			executor.execute(() -> notifyObserverRelations(filter));
 		}
 	}
 

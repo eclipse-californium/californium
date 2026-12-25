@@ -122,6 +122,8 @@ public class ObserveRelation {
 	 */
 	private final ObservableResource resource;
 
+	private final int initialNotificationSequenceNumber;
+	
 	/** The exchange that has initiated the observe relationship */
 	private final Exchange exchange;
 
@@ -175,6 +177,7 @@ public class ObserveRelation {
 		}
 		this.manager = manager;
 		this.resource = resource;
+		this.initialNotificationSequenceNumber = resource.getNotificationSequenceNumber();
 		this.exchange = exchange;
 		this.requestType = exchange.getRequest().getType();
 		Configuration config = manager.getConfiguration();
@@ -365,7 +368,10 @@ public class ObserveRelation {
 			}
 			if (established) {
 				if (!response.isNotification()) {
-					response.getOptions().setObserve(resource.getNotificationSequenceNumber());
+					response.getOptions().setObserve(initialNotificationSequenceNumber);
+				}
+				if (initialNotificationSequenceNumber != resource.getNotificationSequenceNumber()) {
+					exchange.schedule(() -> resource.executeRequest(exchange));
 				}
 				return State.INIT;
 			} else {

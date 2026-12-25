@@ -134,7 +134,7 @@ public class ServerMessageDelivererTest {
 
 		// THEN the request is delivered to the match-all root resource
 		ArgumentCaptor<Exchange> exchangeCaptor = ArgumentCaptor.forClass(Exchange.class);
-		verify(rootResource).handleRequest(exchangeCaptor.capture());
+		verify(rootResource).executeRequest(exchangeCaptor.capture());
 		// and the request contains the custom option
 		assertTrue(exchangeCaptor.getValue().getRequest().getOptions().hasOption(CUSTOM));
 	}

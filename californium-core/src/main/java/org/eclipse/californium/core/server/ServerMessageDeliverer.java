@@ -24,7 +24,6 @@ package org.eclipse.californium.core.server;
 
 import java.net.InetSocketAddress;
 import java.util.List;
-import java.util.concurrent.Executor;
 
 import org.eclipse.californium.core.coap.CoAP;
 import org.eclipse.californium.core.coap.CoAP.ResponseCode;
@@ -107,19 +106,7 @@ public class ServerMessageDeliverer implements MessageDeliverer {
 				final Resource resource = findResource(exchange);
 				if (resource != null) {
 					checkForObserveOption(exchange, resource);
-
-					// Get the executor and let it process the request
-					Executor executor = resource.getExecutor();
-					if (executor != null) {
-						executor.execute(new Runnable() {
-
-							public void run() {
-								resource.handleRequest(exchange);
-							}
-						});
-					} else {
-						resource.handleRequest(exchange);
-					}
+					resource.executeRequest(exchange);
 				} else {
 					if (LOGGER.isInfoEnabled()) {
 						Request request = exchange.getRequest();

@@ -1178,15 +1178,11 @@ public class Exchange {
 		if (checkOwner()) {
 			setComplete();
 		} else {
-			execute(new Runnable() {
-
-				@Override
-				public void run() {
+			execute(() -> {
 					if (!complete.get()) {
 						setComplete();
 					}
-				}
-			});
+				});
 		}
 		return true;
 	}
@@ -1426,6 +1422,22 @@ public class Exchange {
 			} else {
 				executor.execute(command);
 			}
+		} catch (RejectedExecutionException e) {
+			LOGGER.debug("{} execute:", this, e);
+		} catch (Throwable t) {
+			LOGGER.error("{} execute:", this, t);
+		}
+	}
+
+	/**
+	 * Schedule a job serialized related to this exchange.
+	 * 
+	 * @param command job
+	 * @since 4.0
+	 */
+	public void schedule(final Runnable command) {
+		try {
+			executor.execute(command);
 		} catch (RejectedExecutionException e) {
 			LOGGER.debug("{} execute:", this, e);
 		} catch (Throwable t) {
