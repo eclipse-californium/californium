@@ -79,6 +79,7 @@ public class ConnectorTestUtil {
 	
 	public static Configuration getTestConfiguration() {
 		Configuration configuration = new Configuration();
+		configuration.set(TcpConfig.TCP_MAX_RAW_MESSAGE_SIZE, 512000);
 		configuration.set(TcpConfig.TCP_WORKER_THREADS, NUMBER_OF_THREADS);
 		configuration.set(TcpConfig.TCP_CONNECT_TIMEOUT, CONNECTION_TIMEOUT_IN_MS, TimeUnit.MILLISECONDS);
 		configuration.set(TcpConfig.TCP_CONNECTION_IDLE_TIMEOUT, IDLE_TIMEOUT_IN_S, TimeUnit.SECONDS);

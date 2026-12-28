@@ -41,6 +41,12 @@ public final class TcpConfig {
 	 * The default value is 10s.
 	 */
 	public static final int DEFAULT_TCP_CONNECT_TIMEOUT_IN_SECONDS = 10;
+	/**
+	 * The default tcp maximum raw message size.
+	 * <p>
+	 * @since 4.0
+	 */
+	public static final int DEFAULT_TCP_MAX_RAW_MESSAGE_SIZE = 8192;
 
 	/**
 	 * The default tls handshake timeout in seconds.
@@ -64,11 +70,18 @@ public final class TcpConfig {
 	/**
 	 * Number of TCP worker threads.
 	 * 
-	 * Since 3.9: supports value {@code 0} for the default value of the TCP
+	 * @since 3.9: supports value {@code 0} for the default value of the TCP
 	 * implementation, e.g. of netty.io.
 	 */
 	public static final IntegerDefinition TCP_WORKER_THREADS = new IntegerDefinition(MODULE + "WORKER_THREADS",
 			"Number of TCP worker threads. 0 to use default of TCP implementation.", 0, 0);
+	/**
+	 * Maximum raw messages size.
+	 * 
+	 * @since 4.0
+	 */
+	public static final IntegerDefinition TCP_MAX_RAW_MESSAGE_SIZE = new IntegerDefinition(MODULE + "MAX_RAW_MESSAGE_SIZE",
+			"TCP maximum message size.", DEFAULT_TCP_MAX_RAW_MESSAGE_SIZE, 128);
 	/**
 	 * TLS handshake timeout.
 	 */
@@ -103,6 +116,7 @@ public final class TcpConfig {
 			config.set(TCP_WORKER_THREADS, 0);
 			config.set(TCP_CONNECTION_IDLE_TIMEOUT, DEFAULT_TCP_CONNECTION_IDLE_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
 			config.set(TCP_CONNECT_TIMEOUT, DEFAULT_TCP_CONNECT_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+			config.set(TCP_MAX_RAW_MESSAGE_SIZE, DEFAULT_TCP_MAX_RAW_MESSAGE_SIZE);
 			config.set(TLS_HANDSHAKE_TIMEOUT, DEFAULT_TLS_HANDSHAKE_TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
 			config.set(TLS_SESSION_TIMEOUT, 1, TimeUnit.HOURS);
 			config.set(TLS_CLIENT_AUTHENTICATION_MODE, CertificateAuthenticationMode.WANTED);

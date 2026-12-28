@@ -98,6 +98,7 @@ public class TcpClientConnector implements Connector {
 	private final int numberOfThreads;
 	private final int connectionIdleTimeoutSeconds;
 	private final int connectTimeoutMillis;
+	private final int maxRawMessageSize;
 	private final InetSocketAddress localSocketAddress = new InetSocketAddress(0);
 
 	/**
@@ -134,6 +135,7 @@ public class TcpClientConnector implements Connector {
 	 * @since 3.0
 	 */
 	protected TcpClientConnector(Configuration configuration, TcpContextUtil contextUtil) {
+		this.maxRawMessageSize = configuration.get(TcpConfig.TCP_MAX_RAW_MESSAGE_SIZE);
 		this.numberOfThreads = configuration.get(TcpConfig.TCP_WORKER_THREADS);
 		this.connectionIdleTimeoutSeconds = configuration.getTimeAsInt(TcpConfig.TCP_CONNECTION_IDLE_TIMEOUT,
 				TimeUnit.SECONDS);
@@ -398,7 +400,7 @@ public class TcpClientConnector implements Connector {
 			ch.pipeline().addLast(new IdleStateHandler(0, 0, connectionIdleTimeoutSeconds));
 			ch.pipeline().addLast(new CloseOnIdleHandler());
 			ch.pipeline().addLast(new RemoveEmptyPoolHandler(poolMap, key));
-			ch.pipeline().addLast(new DatagramFramer(contextUtil));
+			ch.pipeline().addLast(new DatagramFramer(contextUtil, maxRawMessageSize));
 			ch.pipeline().addLast(new DispatchHandler(rawDataChannel));
 			ch.pipeline().addLast(new CloseOnErrorHandler());
 		}

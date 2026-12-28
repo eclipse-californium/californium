@@ -37,9 +37,18 @@ import java.util.List;
 class DatagramFramer extends ByteToMessageDecoder {
 
 	private final TcpContextUtil contextUtil;
+	private final int maxRawMessageSize;
 
-	public DatagramFramer(TcpContextUtil contextUtil) {
+	/**
+	 * Creates datagram framer.
+	 * 
+	 * @param contextUtil utility to create a {@link EndpointContext}. 
+	 * @param maxRawMessageSize maximum raw messages size
+	 * @since 4.0 (added parameter maxRawMessageSize)
+	 */
+	public DatagramFramer(TcpContextUtil contextUtil, int maxRawMessageSize) {
 		this.contextUtil = contextUtil;
+		this.maxRawMessageSize = maxRawMessageSize;
 	}
 
 	@Override
@@ -56,13 +65,20 @@ class DatagramFramer extends ByteToMessageDecoder {
 				return;
 			}
 
-			int bodyLength = getBodyLength(in, lengthNibble, lengthFieldSize);
-			if (in.readableBytes() < coapHeaderSize + bodyLength) {
+			long length = getBodyLength(in, lengthNibble, lengthFieldSize);
+			length += coapHeaderSize;
+
+			if (length > maxRawMessageSize) {
+				throw new IllegalArgumentException(
+						"TCP raw message length " + length + " exceeds " + maxRawMessageSize + "!");
+			}
+
+			if (in.readableBytes() < length) {
 				// Whole body not available yet.
 				return;
 			}
 
-			byte[] data = new byte[coapHeaderSize + bodyLength];
+			byte[] data = new byte[(int)length];
 			in.readBytes(data);
 
 			Channel channel = ctx.channel();
@@ -89,7 +105,7 @@ class DatagramFramer extends ByteToMessageDecoder {
 		}
 	}
 
-	private int getBodyLength(ByteBuf in, int lengthNibble, int fieldSize) {
+	private long getBodyLength(ByteBuf in, int lengthNibble, int fieldSize) {
 		byte data[] = new byte[fieldSize];
 		in.getBytes(in.readerIndex() + 1, data);
 
@@ -97,13 +113,11 @@ class DatagramFramer extends ByteToMessageDecoder {
 		case 0:
 			return lengthNibble;
 		case 1:
-			return new BigInteger(1, data).intValue() + 13;
+			return new BigInteger(1, data).longValue() + 13;
 		case 2:
-			return new BigInteger(1, data).intValue() + 269;
+			return new BigInteger(1, data).longValue() + 269;
 		case 4:
-			// Possible overflow here, but is anybody really sending 2GB
-			// messages around?
-			return new BigInteger(1, data).intValue() + 65805;
+			return new BigInteger(1, data).longValue() + 65805;
 		default:
 			throw new IllegalArgumentException("Invalid field size: " + fieldSize);
 		}
